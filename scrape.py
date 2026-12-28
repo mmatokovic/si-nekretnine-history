@@ -4,6 +4,7 @@ import os
 import re
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,7 +17,18 @@ EXCLUDE = re.compile(r"rezultat|odluk|poništenj|ispravak", re.I)
 
 def fetch(url):
     req = urllib.request.Request(url, headers=UA)
-    return urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+    for attempt in range(1, 4):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as response:
+                return response.read().decode("utf-8")
+        except (TimeoutError, urllib.error.URLError) as exc:
+            if isinstance(exc, urllib.error.URLError) and not isinstance(exc.reason, TimeoutError):
+                raise
+            if attempt == 3:
+                raise TimeoutError("timed out after 3 attempts") from exc
+            delay = 5 * attempt
+            print(f"{req.host} timed out (attempt {attempt}/3), retrying in {delay}s", flush=True)
+            time.sleep(delay)
 
 
 def ntfy(title, body, **headers):
