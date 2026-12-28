@@ -8,9 +8,7 @@ on:
     - cron: "17 6 * * *"
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: scrape
@@ -19,10 +17,12 @@ concurrency:
 jobs:
   scrape:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       publish: ${{ steps.commit.outputs.changed == 'true' || github.event_name != 'schedule' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Run the scraper
         run: |
           python3 scrape.py
@@ -33,7 +33,7 @@ jobs:
         run: |-
           git config user.name "Automated"
           git config user.email "actions@users.noreply.github.com"
-          git add -A
+          git add -- natjecaji.json
           git commit -F /tmp/commit.txt || exit 0
           echo "changed=true" >> "$GITHUB_OUTPUT"
           git pull --rebase
@@ -43,17 +43,20 @@ jobs:
         run: |
           mkdir _site
           cp index.html natjecaji.json _site/
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
 
   deploy:
     needs: scrape
     if: needs.scrape.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

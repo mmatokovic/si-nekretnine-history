@@ -34,6 +34,16 @@
   const q = document.getElementById("q");
   let items = [];
 
+  function trustedLink(value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:" || url.username || url.password) return null;
+      return ((url.origin === "https://www.sibensko-kninska-zupanija.hr" && url.pathname.startsWith("/pozivi-i-natjecaji/detalj/")) || (url.origin === "https://gov.sibenik.hr" && url.pathname.startsWith("/obavijesti/"))) ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
   function render() {
     const term = q.value.trim().toLowerCase();
     list.replaceChildren(...items
